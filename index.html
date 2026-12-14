@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Juntos App Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a working prototype to test with teens and parents
+   IDEA a shipped Lisbon transit companion app, set on an azulejo-blue table
+   PICTURE the live phone, opening on the map with a planned trip
+   COLOUR+TYPE azulejo blue ground, white app, Carris yellow accent; Archivo + Inter
+   LAYOUT laptop: test guide left, phone right; phone: the app fills the screen, guide below */
+:root{color-scheme:light dark;--bg:light-dark(#1d3f8f,#0f1f47);--ink:#14161a;--mute:#5b6270;--line:#e6e8ee;--soft:#f3f5f9;--y:#ffd21f;--b:#1d3f8f;--ok:#1c8a4a;--bad:#c8402f}
+:root[data-theme=light]{color-scheme:light;--bg:#1d3f8f}:root[data-theme=dark]{color-scheme:dark;--bg:#0f1f47}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:#fff;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:clamp(28px,5vw,72px);align-items:start}
+.guide h1{font:800 clamp(34px,4.6vw,50px)/1.05 Archivo,sans-serif;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.guide p{margin:0 0 14px;max-width:56ch;color:#dfe6fb}
+.guide h2{font:700 20px/1.2 Archivo,sans-serif;margin:28px 0 10px}
+.tasks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.tasks li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;background:rgba(255,255,255,.08);border-radius:12px;padding:12px 14px}
+.tasks b.n{width:30px;height:30px;border-radius:50%;background:var(--y);color:#14161a;display:grid;place-items:center;font:700 15px Archivo}
+.tasks li.done b.n{background:#7be3a4}
+.tasks span{color:#eef2fd;font-size:15px}.tasks small{display:block;color:#b9c6ef;font-size:13px;margin-top:2px}
+.qs{margin:0;padding-left:20px;color:#eef2fd;font-size:15px}
+.note{font-size:13px;color:#b9c6ef;margin-top:22px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px}
+.kpis div{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.kpis b{display:block;font:800 28px/1.1 Archivo;font-variant-numeric:tabular-nums}
+.kpis span{font-size:13px;color:#c9d6fb}
+.gbtn{margin:14px 8px 0 0;border:1px solid rgba(255,255,255,.5);background:none;color:#fff;border-radius:10px;padding:9px 14px;font:600 14px Inter;cursor:pointer;min-height:44px}
+</style>
+<div class="band">
+  <div class="guide">
+    <h1>Juntos: plan your trip, travel together, meet your driver</h1>
+    <p>A working prototype of the community platform from GIDT Group 28, for testing with teenagers (14–18) and parents in Lisbon. Everything testers do is saved and shared: a trip one person shares appears for everyone on the same route, and every rating counts.</p>
+    <h2>Test tasks</h2>
+    <ul class="tasks" id="tasks">
+      <li data-t="plan"><b class="n">1</b><span>Plan a trip from your home station to your school or club.<small>Route planner</small></span></li>
+      <li data-t="join"><b class="n">2</b><span>Join people who go the same way, or share your own trip.<small>Travel together</small></span></li>
+      <li data-t="rate"><b class="n">3</b><span>In Lines, rate a line you used this week and thank its driver.<small>Route rating and drivers</small></span></li>
+      <li data-t="event"><b class="n">4</b><span>In Events, sign up for “Meet your driver” and ask the drivers a question.<small>Events</small></span></li>
+      <li data-t="club"><b class="n">5</b><span>In Clubs, join your school or club and post when you leave so others can join.<small>Schools and clubs</small></span></li>
+      <li data-t="org"><b class="n">6</b><span>Switch to Org and post a mobility event for your school or club.<small>Organisations</small></span></li>
+      <li data-t="parent"><b class="n">7</b><span>Parents: switch to Parent and follow a trip with the child’s code.<small>Parent view</small></span></li>
+    </ul>
+    <h2>Ask afterwards</h2>
+    <ol class="qs"><li>Would you use this? Which part first?</li><li>What would you change or remove?</li><li>Parents: would this change what you allow your child to do alone?</li></ol>
+    <h2>Live results</h2>
+    <div class="kpis" id="kpis"></div>
+    <button class="gbtn" id="csvR" hidden>Download ratings (.csv)</button><button class="gbtn" id="csvQ" hidden>Download event questions (.csv)</button>
+    <p class="note">Sample content: example groups, clubs, driver profiles and events are made up for testing; the schools are real places. Organisations are not verified in this prototype. Metro stations sit on their real coordinates; bus and tram routes are simplified, and travel times are estimates.</p>
+  </div>
+
+<style>
+.phone{width:390px;height:820px;border-radius:46px;background:#0b0c0f;padding:12px;box-shadow:0 30px 60px rgba(0,0,0,.35);position:sticky;top:24px}
+.screen{background:#fff;color:var(--ink);border-radius:36px;height:100%;overflow:hidden;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;position:relative}
+.status{display:flex;justify-content:space-between;padding:12px 26px 2px;font:600 14px Inter}
+.top{padding:6px 16px 8px;display:flex;align-items:center;gap:8px}
+.top h3{font:800 24px/1.1 Archivo;margin:0;flex:1}
+.help{width:30px;height:30px;border-radius:50%;border:1.5px solid #cfd4de;background:#fff;font:700 15px Inter;color:var(--mute);cursor:pointer;flex:none}
+.seg{display:flex;background:var(--soft);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;font:600 13px Inter;padding:6px 10px;border-radius:999px;color:var(--mute);cursor:pointer;min-height:30px}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.banner{margin:0 16px 8px;padding:8px 12px;border-radius:10px;background:#fff4cc;color:#5a4500;font-size:13px}
+.body{overflow-y:auto;padding:0 14px 16px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);padding:8px 6px 18px;background:#fff}
+.tabs button{border:0;background:none;display:grid;justify-items:center;gap:2px;font:600 12px Inter;color:var(--mute);cursor:pointer;padding:6px 0}
+.tabs svg{width:24px;height:24px}.tabs button.on{color:var(--b)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.hero{background:var(--b);color:#fff;border:0}.hero .k{font-size:13px;color:#c9d6fb}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sp{flex:1}
+.t{font:700 16px Inter;margin:0}.meta{font-size:13px;color:var(--mute)}
+.h{font:700 14px Inter;margin:16px 2px 8px;color:var(--mute)}
+.btn{border:0;border-radius:12px;padding:10px 14px;font:700 15px Inter;cursor:pointer;background:var(--y);color:#14161a;min-height:44px}
+.btn.ghost{background:var(--soft)}.btn.full{width:100%}.btn.sm{padding:6px 10px;min-height:34px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.pill{font:600 12px Inter;padding:3px 8px;border-radius:999px;background:var(--soft);color:var(--mute);white-space:nowrap}.pill.ok{background:#e3f5ea;color:var(--ok)}
+.line{font:700 12px Inter;padding:3px 7px;border-radius:6px;color:#fff;white-space:nowrap;display:inline-block}
+.av{display:flex}.av i{width:28px;height:28px;border-radius:50%;border:2px solid #fff;margin-left:-8px;display:grid;place-items:center;font:700 11px Inter;color:#fff;font-style:normal}.av i:first-child{margin-left:0}
+select,input[type=text],input[type=time],textarea{width:100%;font:16px Inter;padding:9px 11px;border:1px solid #cfd4de;border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:56px;resize:vertical}
+.empty{text-align:center;padding:18px 10px;color:var(--mute);font-size:14px}
+.toast{position:absolute;left:16px;right:16px;bottom:92px;background:#14161a;color:#fff;border-radius:12px;padding:12px 14px;font:500 14px Inter;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:4}
+.toast.show{opacity:1;transform:none}
+/* planner */
+.pf{display:grid;grid-template-columns:14px minmax(0,1fr) 40px;gap:6px 8px;align-items:center;padding:10px 12px}
+.pf .d{width:12px;height:12px;border-radius:50%;border:3px solid var(--ok)}.pf .d.b{border-color:var(--bad);border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+.pf select{padding:8px 10px}
+.swap{grid-row:1/3;grid-column:3;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;font:700 18px Inter;cursor:pointer;color:var(--ink)}
+.pf .lv{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}.pf .lv input{width:9em;padding:6px 8px}
+.mapbox{position:relative;height:290px;border-radius:16px;overflow:hidden;margin-bottom:10px;background:#f1eee8;border:1px solid var(--line)}
+.mapbox svg{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
+.mapbox svg text{fill:#2d3340;font-family:Inter,sans-serif;paint-order:stroke;stroke:#f1eee8;stroke-linejoin:round}
+.mapbox svg text.area{fill:#8a8f99;font-style:italic}
+.zoom{position:absolute;right:8px;top:8px;display:grid;gap:6px}
+.zoom button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;font:700 18px Inter;color:var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.mlegend{position:absolute;left:8px;bottom:8px;display:flex;gap:8px;background:rgba(255,255,255,.92);border-radius:8px;padding:3px 8px;font-size:11px;color:var(--mute)}
+.mlegend i{display:inline-block;width:16px;border-top:3px solid #2b59c3;vertical-align:3px;margin-right:3px}.mlegend i.bus{border-top:2px dashed #7b5cc4}.mlegend i.tram{border-top:2px dotted #b8860b}
+.pop{background:var(--soft);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.opts button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;text-align:left;cursor:pointer;font:13px Inter;color:var(--mute)}
+.opts button b{display:block;font:800 20px Archivo;color:var(--ink)}.opts button.on{border-color:var(--b);background:#eef2fd}
+.legs{list-style:none;margin:0;padding:0}
+.legs li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;position:relative;padding-bottom:12px}
+.legs li::before{content:"";position:absolute;left:10px;top:20px;bottom:0;border-left:3px solid var(--c,#c5cad4)}
+.legs li.walk::before{border-left-style:dotted}.legs li:last-child::before{display:none}
+.legs .m{width:22px;height:22px;border-radius:50%;background:var(--c,#c5cad4);border:3px solid #fff;box-shadow:0 0 0 1px #d4d8e0}
+.legs p{margin:0;font-size:14px}
+.drow{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:8px 10px;margin-top:8px;cursor:pointer;font:13px Inter;color:var(--ink);text-align:left}
+.face{width:64px;height:64px;border-radius:50%;background:#ffe58a;display:grid;place-items:center;font:800 24px Archivo;color:#6b5200;flex:none}
+.face.sm{width:34px;height:34px;font-size:14px}
+.card.joined{border:2px solid var(--ok)}
+.code{font:800 30px/1 Archivo;letter-spacing:.12em;background:#fff;color:var(--b);border-radius:10px;padding:8px 12px;display:inline-block;margin:6px 0}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.steps span{display:grid;justify-items:center;gap:4px;font-size:12px;color:#c9d6fb;text-align:center}
+.steps b{width:26px;height:26px;border-radius:50%;border:2px solid #c9d6fb;display:grid;place-items:center;font:700 12px Inter}
+.steps .ok{color:#fff}.steps .ok b{background:#7be3a4;border-color:#7be3a4;color:#14161a}.steps .cur{color:#fff;font-weight:600}.steps .cur b{border-color:var(--y);color:var(--y)}
+/* lines */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid #cfd4de;background:#fff;border-radius:999px;padding:6px 11px;font:500 13px Inter;cursor:pointer;color:var(--ink);min-height:34px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}.chip.good.on{background:var(--ok);border-color:var(--ok)}
+.lrow{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 0;cursor:pointer;font:14px Inter;color:var(--ink);text-align:left}.lrow:last-child{border-bottom:0}
+.sw2{width:6px;height:34px;border-radius:3px;flex:none}
+.score{display:flex;align-items:center;gap:12px;margin-top:10px}.score>b{font:800 40px/1 Archivo}.st5{color:#f0b400;letter-spacing:1px}
+.friend{margin:-4px 0 10px;font-size:13px;font-weight:600;color:#1c6b3a;background:#e7f6ec;border-radius:10px;padding:6px 10px;display:inline-block}
+.safe{display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:12px;background:#eef8f1}.safe b{flex:none;min-width:68px;font-size:26px;color:#1c8a4a;font-family:Archivo,Inter,sans-serif}.safe p{margin:0;font-size:14px}.safe .meta{font-size:12px;margin-top:2px}
+.stars{display:flex;gap:4px;margin:4px 0}.stars button{border:0;background:none;font-size:32px;line-height:1;cursor:pointer;color:#d4d8e0;padding:0 2px}.stars button.on{color:#f0b400}
+.ibars{display:grid;gap:5px;margin-top:10px;font-size:13px}.ibars div{display:grid;grid-template-columns:8.5em minmax(0,1fr) 1.5em;gap:8px;align-items:center}
+.ibars .tr{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.ibars .tr i{display:block;height:100%}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.facts div{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:13px}.facts b{display:block;font:600 12px Inter;color:var(--mute)}
+.rev{border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.reply{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff7d6;font-size:13px}
+/* clubs */
+.org{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;cursor:pointer;text-align:left;font:14px Inter;color:var(--ink)}
+.org.mine{border:2px solid var(--b)}
+.oi{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:800 18px Archivo;color:#fff}
+.lab{display:block;font:600 13px Inter;color:var(--mute);margin:10px 0 4px}
+/* events */
+.ev{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px}
+.cal{border-radius:12px;background:var(--b);color:#fff;text-align:center;padding:6px 0;height:max-content}.cal b{display:block;font:800 24px/1 Archivo}.cal span{font:700 11px Inter;text-transform:uppercase}
+.agenda{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px;font-size:14px}.agenda li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px}.agenda b{font-variant-numeric:tabular-nums}
+.q{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+/* intro */
+.intro{position:absolute;inset:0;background:#fff;z-index:5;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:40px 24px 28px;text-align:center}
+.intro[hidden]{display:none}
+.intro .pic{display:grid;place-items:center;align-content:center;gap:18px}
+.intro .ic{width:130px;height:130px;border-radius:50%;background:var(--y);display:grid;place-items:center;color:#14161a}.intro .ic svg{width:64px;height:64px}
+.intro h4{font:800 28px/1.1 Archivo;margin:0}.intro p{margin:0;color:var(--mute);max-width:30ch}
+.dots{display:flex;gap:6px;justify-content:center;margin-bottom:16px}.dots i{width:8px;height:8px;border-radius:50%;background:#d4d8e0}.dots i.on{background:var(--b);width:22px;border-radius:4px}
+@media(max-width:900px){.band{grid-template-columns:minmax(0,1fr)}.phone{margin:0 auto;position:static}.app-col{order:-1}}
+@media(max-width:440px){.band{padding:0 0 32px}.phone{width:100%;height:calc(100svh - 4px);border-radius:0;padding:0;box-shadow:none}.screen{border-radius:0}.guide{padding:0 16px}}
+</style>
+  <div class="app-col">
+    <div class="phone"><div class="screen">
+      <div class="status"><span id="clock">8:00</span><span>●●● 5G</span></div>
+      <div class="top"><h3 id="ttl">Plan</h3><button class="help" id="help" aria-label="How does this app work?">?</button>
+        <div class="seg" role="group" aria-label="View as"><button id="vTeen" class="on">Teen</button><button id="vPar">Parent</button><button id="vOrg">Org</button></div></div>
+      <div id="banner"></div>
+      <div class="body" id="body"></div>
+      <nav class="tabs" id="tabs">
+        <button data-tab="plan" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Plan</button>
+        <button data-tab="lines"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>Lines</button>
+        <button data-tab="clubs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>Clubs</button>
+        <button data-tab="events"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Events</button>
+      </nav>
+      <div class="toast" id="toast"></div>
+      <div class="intro" id="intro" hidden></div>
+    </div></div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug=s=>String(s).normalize('NFD').replace(/[^\w]+/g,'-').toLowerCase().slice(0,80)||'x';
+
+// ---------- map data (metro positions from Wikipedia; bus and tram routes simplified)
+const KX=3120,KY=4000,LON0=-9.245,LAT0=38.795,MW=546,MH=440;
+const xy=([la,lo])=>[+((lo-LON0)*KX).toFixed(1),+((LAT0-la)*KY).toFixed(1)];
+const ST={'Reboleira':[38.7522,-9.2247],'Amadora Este':[38.7578,-9.2181],'Alfornelos':[38.7603,-9.2050],'Pontinha':[38.7614,-9.1967],'Carnide':[38.7586,-9.1925],'Colégio Militar/Luz':[38.7575,-9.1886],'Alto dos Moinhos':[38.7494,-9.1794],'Laranjeiras':[38.7481,-9.1719],'Jardim Zoológico':[38.7419,-9.1686],'Praça de Espanha':[38.7372,-9.1594],'São Sebastião':[38.7342,-9.1536],'Parque':[38.7292,-9.1500],'Marquês de Pombal':[38.7242,-9.1492],'Avenida':[38.7200,-9.1458],'Restauradores':[38.7150,-9.1414],'Baixa-Chiado':[38.7107,-9.1394],'Terreiro do Paço':[38.7064,-9.1353],'Santa Apolónia':[38.7125,-9.1233],
+'Cais do Sodré':[38.7053,-9.1425],'Rossio':[38.7136,-9.1381],'Martim Moniz':[38.7169,-9.1356],'Intendente':[38.7225,-9.1350],'Anjos':[38.7261,-9.1347],'Arroios':[38.7334,-9.1345],'Alameda':[38.7372,-9.1338],'Areeiro':[38.7422,-9.1342],'Roma':[38.7489,-9.1414],'Alvalade':[38.7533,-9.1439],'Campo Grande':[38.7600,-9.1578],'Telheiras':[38.7606,-9.1650],
+'Rato':[38.7197,-9.1556],'Picoas':[38.7308,-9.1469],'Saldanha':[38.7350,-9.1450],'Campo Pequeno':[38.7414,-9.1467],'Entre Campos':[38.7478,-9.1486],'Cidade Universitária':[38.7550,-9.1586],'Quinta das Conchas':[38.7669,-9.1556],'Lumiar':[38.7728,-9.1597],'Ameixoeira':[38.7792,-9.1600],'Senhor Roubado':[38.7856,-9.1711],'Odivelas':[38.7931,-9.1728],
+'Olaias':[38.7392,-9.1239],'Bela Vista':[38.7467,-9.1169],'Chelas':[38.7542,-9.1136],'Olivais':[38.7600,-9.1122],'Cabo Ruivo':[38.7625,-9.1039],'Oriente':[38.7672,-9.1003],'Moscavide':[38.7750,-9.1025],'Encarnação':[38.7753,-9.1022],'Aeroporto':[38.7686,-9.1286]};
+const BS={'Largo da Graça':[38.7168,-9.1305],'Sé':[38.7099,-9.1334],'Rua da Conceição':[38.7103,-9.1372],'Chiado':[38.7107,-9.1427],'Estrela':[38.7131,-9.1600],'Prazeres':[38.7146,-9.1690],'Praça da Figueira':[38.7139,-9.1379],'Praça do Comércio':[38.7080,-9.1365],'Santos':[38.7066,-9.1560],'Alcântara':[38.7040,-9.1775],'Belém':[38.6976,-9.2063],'Algés':[38.7008,-9.2286],'Restelo':[38.7030,-9.2110],
+ 'Roma-Areeiro':[38.7447,-9.1345],'Praça de Londres':[38.7428,-9.1372],'Praça José Fontana':[38.7313,-9.1455],'Madre Deus':[38.7355,-9.1150],'Xabregas':[38.7300,-9.1080],'Parque das Nações Sul':[38.7560,-9.0965],'Portela':[38.7790,-9.1110],
+ 'Amoreiras':[38.7232,-9.1618],'Campo de Ourique':[38.7168,-9.1667],'Ajuda':[38.7070,-9.1980],'Gulbenkian':[38.7375,-9.1555],'Sete Rios':[38.7410,-9.1665],'Estádio da Luz':[38.7527,-9.1847],'Benfica':[38.7480,-9.1990],'Príncipe Real':[38.7165,-9.1480],'Campolide':[38.7330,-9.1665]};
+const PL={'Escola Secundária de Camões':[38.7318,-9.1460],'Instituto Superior Técnico':[38.7369,-9.1386],'Escola Secundária Gil Vicente':[38.7173,-9.1311],'Escola Secundária Passos Manuel':[38.7124,-9.1497],'Centro Colombo':[38.7547,-9.1890],'Torre de Belém':[38.6916,-9.2160],'Oceanário':[38.7636,-9.0937],'Jardim da Estrela':[38.7142,-9.1593]};
+const ALL=Object.assign({},ST,BS,PL);
+const pos=n=>xy(ALL[n]);
+const LINES=[
+ {id:'Green line',kind:'metro',col:'#00a19a',stops:['Cais do Sodré','Baixa-Chiado','Rossio','Martim Moniz','Intendente','Anjos','Arroios','Alameda','Areeiro','Roma','Alvalade','Campo Grande','Telheiras']},
+ {id:'Blue line',kind:'metro',col:'#2b59c3',stops:['Reboleira','Amadora Este','Alfornelos','Pontinha','Carnide','Colégio Militar/Luz','Alto dos Moinhos','Laranjeiras','Jardim Zoológico','Praça de Espanha','São Sebastião','Parque','Marquês de Pombal','Avenida','Restauradores','Baixa-Chiado','Terreiro do Paço','Santa Apolónia']},
+ {id:'Yellow line',kind:'metro',col:'#e8b400',stops:['Rato','Marquês de Pombal','Picoas','Saldanha','Campo Pequeno','Entre Campos','Cidade Universitária','Campo Grande','Quinta das Conchas','Lumiar','Ameixoeira','Senhor Roubado','Odivelas']},
+ {id:'Red line',kind:'metro',col:'#e2584a',stops:['São Sebastião','Saldanha','Alameda','Olaias','Bela Vista','Chelas','Olivais','Cabo Ruivo','Oriente','Moscavide','Encarnação','Aeroporto']},
+ {id:'Bus 727',kind:'bus',col:'#7b5cc4',stops:['Roma-Areeiro','Praça de Londres','Saldanha','Marquês de Pombal','Rato','Estrela','Alcântara','Belém','Restelo']},
+ {id:'Bus 728',kind:'bus',col:'#d81b60',stops:['Restelo','Belém','Alcântara','Santos','Cais do Sodré','Praça do Comércio','Santa Apolónia','Xabregas','Parque das Nações Sul','Oriente','Portela']},
+ {id:'Bus 708',kind:'bus',col:'#8d6e63',stops:['Martim Moniz','Intendente','Anjos','Arroios','Alameda','Olaias','Bela Vista','Chelas','Parque das Nações Sul']},
+ {id:'Bus 742',kind:'bus',col:'#546e7a',stops:['Madre Deus','Alameda','Praça José Fontana','Picoas','Amoreiras','Campo de Ourique','Estrela','Alcântara','Ajuda']},
+ {id:'Bus 736',kind:'bus',col:'#ef6c00',stops:['Cais do Sodré','Restauradores','Avenida','Marquês de Pombal','Picoas','Saldanha','Campo Pequeno','Entre Campos','Lumiar','Odivelas']},
+ {id:'Bus 746',kind:'bus',col:'#2e7d32',stops:['Marquês de Pombal','Parque','São Sebastião','Gulbenkian','Sete Rios','Estádio da Luz','Benfica']},
+ {id:'Tram 28E',kind:'tram',col:'#b8860b',stops:['Martim Moniz','Largo da Graça','Sé','Rua da Conceição','Chiado','Estrela','Prazeres']},
+ {id:'Tram 15E',kind:'tram',col:'#9e7a00',stops:['Praça da Figueira','Praça do Comércio','Cais do Sodré','Santos','Alcântara','Belém','Algés']},
+ {id:'Tram 24E',kind:'tram',col:'#a1887f',stops:['Chiado','Príncipe Real','Rato','Amoreiras','Campolide']}];
+const LN=id=>LINES.find(l=>l.id===id);
+const linesAt=n=>LINES.filter(l=>l.stops.includes(n));
+const chip=id=>{const l=LN(id);return '<span class="line" style="background:'+(l?l.col:'#888')+'">'+esc(id)+'</span>'};
+const RIVER=[[38.700,-9.245],[38.6955,-9.229],[38.6935,-9.21],[38.695,-9.195],[38.7005,-9.179],[38.704,-9.164],[38.7045,-9.152],[38.704,-9.144],[38.705,-9.137],[38.708,-9.128],[38.7115,-9.121],[38.72,-9.111],[38.733,-9.101],[38.748,-9.096],[38.76,-9.0935],[38.772,-9.0915],[38.785,-9.089],[38.80,-9.088],[38.80,-9.06],[38.66,-9.06],[38.686,-9.13],[38.688,-9.147],[38.686,-9.17],[38.683,-9.2],[38.676,-9.23],[38.672,-9.25],[38.70,-9.25]];
+const AREAS=[['Baixa',38.7118,-9.1352],['Alfama',38.7125,-9.1295],['Belém',38.6935,-9.2040],['Parque das Nações',38.7690,-9.0950],['Campo de Ourique',38.7185,-9.1660],['Avenidas Novas',38.7395,-9.1520],['Benfica',38.7500,-9.2010],['Almada',38.6800,-9.1600],['Rio Tejo',38.6930,-9.1550]];
+const HUBS=['Marquês de Pombal','Saldanha','Alameda','Baixa-Chiado','Campo Grande','Oriente','Cais do Sodré','Rossio','Entre Campos','Arroios','Belém','Alcântara','Estrela'];
+const DRIVERS={'Green line':['Ana','Train operator',9,'Hiking, cooking','Two cats',1,'The first carriage is the calmest in the morning'],
+ 'Blue line':['Miguel','Train operator',15,'Football, guitar','Two kids at school',1,'Wave at the front cabin, I wave back'],
+ 'Yellow line':['Sofia','Train operator',4,'Surfing, podcasts','A rabbit called Pipoca',0,'Stand clear of the doors at Marquês, it gets busy'],
+ 'Red line':['Paulo','Train operator',21,'Fado, gardening','Grandfather of three',1,'Station staff at Oriente are there until closing'],
+ 'Bus 727':['Rui','Bus driver',12,'Football, fishing','A dog called Bolacha',1,'Sit at the front if you feel uneasy'],
+ 'Bus 728':['Carla','Bus driver',7,'Running, sudoku','Two teenage sons',1,'Ask me if you are not sure where to get off'],
+ 'Bus 708':['Nuno','Bus driver',18,'Barbecues, cycling','Lives in Chelas',1,'After 21:00, sit near the front'],
+ 'Bus 742':['Helena','Bus driver',5,'Painting, the beach','A parrot called Kiko',0,'Have your card ready before the doors open'],
+ 'Bus 736':['Tiago','Bus driver',10,'Cinema, basketball','A daughter in secondary school',1,'Press the stop button early, the stops are close together'],
+ 'Bus 746':['Marta','Bus driver',14,'Dancing, crime novels','A grey cat',1,'If something feels wrong, tell me. I can call for help'],
+ 'Tram 28E':['Fernanda','Tram driver',11,'Old Lisbon, crosswords','A dog called Fado',1,'Hold on in the curves near Graça'],
+ 'Tram 15E':['João','Tram driver',6,'Cycling, football','Lives in Belém',1,'Validate your card when you get on'],
+ 'Tram 24E':['Luís','Tram driver',25,'History, jazz','Grandfather of two',1,'Hold on when we climb to Príncipe Real']};
+const drv=id=>{const d=DRIVERS[id];return d&&{n:d[0],role:d[1],yrs:d[2],likes:d[3],home:d[4],chat:!!d[5],tip:d[6]}};
+const FRIENDS=['Tomás','Leonor','Rafael'];
+// example teen-safety ratings per line (fictional, labelled 'Example' in the app)
+const EXSAFE={'Green line':[42,37],'Blue line':[28,25],'Bus 742':[31,24],'Bus 727':[19,15],'Tram 28E':[26,18]};
+const DEMO=[
+ {id:'demo-1',demo:1,org:'camoes',from:'Arroios',to:'Escola Secundária de Camões',when:'Weekdays',time:'08:00',members:['Inês','Tomás','Beatriz'],note:'We meet at the top of the escalator, anyone from Camões is welcome'},
+ {id:'demo-2',demo:1,org:'camoes',from:'Anjos',to:'Escola Secundária de Camões',when:'Weekdays',time:'08:05',members:['Duarte','Matilde']},
+ {id:'demo-3',demo:1,org:'camoes',from:'Rato',to:'Escola Secundária de Camões',when:'Mon–Wed–Fri',time:'08:10',members:['Guilherme']},
+ {id:'demo-4',demo:1,from:'Alameda',to:'Estádio da Luz',when:'Saturdays',time:'14:30',members:['Rafael','Gonçalo']},
+ {id:'demo-5',demo:1,org:'gilvicente',from:'Martim Moniz',to:'Escola Secundária Gil Vicente',when:'Weekdays',time:'07:50',members:['Mariana','Afonso','Carolina']},
+ {id:'demo-6',demo:1,from:'Cais do Sodré',to:'Torre de Belém',when:'Sundays',time:'10:00',members:['Leonor']},
+ {id:'demo-7',demo:1,from:'Saldanha',to:'Centro Colombo',when:'Fridays',time:'17:00',members:['Sofia','Rita']},
+ {id:'demo-8',demo:1,org:'swim',from:'Alameda',to:'Areeiro',when:'Tue–Thu',time:'17:45',members:['Leonor','Tiago'],note:'Training starts 18:15, we take the green line together'},
+ {id:'demo-9',demo:1,org:'football',from:'Saldanha',to:'Alvalade',when:'Mon–Wed–Fri',time:'17:20',members:['Rafael'],note:'Anyone from the U16 team free to join'},
+ {id:'demo-10',demo:1,org:'music',from:'Picoas',to:'Campo Pequeno',when:'Saturdays',time:'09:40',members:['Matilde']},
+ {id:'demo-11',demo:1,org:'theatre',from:'Martim Moniz',to:'Largo da Graça',when:'Tue–Thu',time:'18:30',members:['Afonso','Rita'],note:'Rehearsal at 19:00, we take the 28E'}];
+const ORGS=[
+ {id:'camoes',name:'Escola Secundária de Camões',type:'Secondary school',place:'Escola Secundária de Camões',members:214,c:'#1d3f8f'},
+ {id:'gilvicente',name:'Escola Secundária Gil Vicente',type:'Secondary school',place:'Escola Secundária Gil Vicente',members:168,c:'#2b59c3'},
+ {id:'swim',name:'Clube de Natação do Areeiro',type:'Swimming club',place:'Areeiro',members:46,c:'#00a19a'},
+ {id:'football',name:'Academia de Futebol de Alvalade',type:'Football club',place:'Alvalade',members:58,c:'#2e7d32'},
+ {id:'music',name:'Escola de Música do Campo Pequeno',type:'Music school',place:'Campo Pequeno',members:37,c:'#8b5cf6'},
+ {id:'theatre',name:'Grupo de Teatro Jovem da Graça',type:'Youth association',place:'Largo da Graça',members:22,c:'#c8402f'}];
+const ORG=id=>ORGS.find(o=>o.id===id);
+const EVENTS=[
+ {id:'camoes-drivers',iso:'2027-01-20',org:'camoes',by:'Escola Secundária de Camões',d:'20',m:'Jan',day:'Wednesday 20 January 2027',time:'16:30–18:00',title:'Meet your driver at Camões High School',where:'Escola Secundária de Camões, Praça José Fontana',to:'Escola Secundária de Camões',base:18,
+  text:'Bus, tram and metro drivers from the lines students use every day come to the school. Students and drivers sit together in small groups to talk about what makes a trip feel unsafe or stressful, on both sides of the driver’s window, and agree on what to pass on to the operator and the Junta de Freguesia.',
+  agenda:[['16:30','Welcome and short introduction by two drivers'],['16:45','Small groups: one driver, five or six students'],['17:30','Feedback wall: each group picks its top issue and one idea'],['17:50','The top three issues are sent to the operator and the Junta']]},
+ {id:'night-walk',iso:'2027-01-29',by:'Junta de Freguesia de Arroios',d:'29',m:'Jan',day:'Friday 29 January 2027',time:'19:00–20:30',title:'Night walk: how safe is your station?',where:'Anjos and Intendente metro stations',to:'Anjos',base:9,
+  text:'A short walk after dark with young people, parents and a representative of the Junta, noting dark exits and other spots that feel unsafe. The findings are added as ratings in the app.'},
+ {id:'youth-panel',iso:'2027-02-09',by:'Junta de Freguesia de Arroios',d:'09',m:'Feb',day:'Tuesday 9 February 2027',time:'18:00–19:30',title:'Youth mobility panel at the Junta',where:'Junta de Freguesia de Arroios',to:'Arroios',base:12,
+  text:'Young people present the most reported problems from the app to local decision-makers, who answer which ones they will act on and when.'}];
+
+// ---------- route planner (Dijkstra over stops, lines and short walks)
+const SPEED={metro:32,bus:15,tram:11},WAIT={metro:3,bus:6,tram:7};
+const rad=x=>x*Math.PI/180;
+function km(a,b){const A=ALL[a],B=ALL[b],dLa=rad(B[0]-A[0]),dLo=rad(B[1]-A[1]);const h=Math.sin(dLa/2)**2+Math.cos(rad(A[0]))*Math.cos(rad(B[0]))*Math.sin(dLo/2)**2;return 12742*Math.asin(Math.sqrt(h))}
+const walkMin=(a,b)=>km(a,b)*1.3/4.8*60;
+const NODES=Object.keys(ST).concat(Object.keys(BS));
+const ADJ={};
+LINES.forEach(l=>{for(let i=0;i<l.stops.length-1;i++){const a=l.stops[i],b=l.stops[i+1],m=km(a,b)/SPEED[l.kind]*60+.6;(ADJ[a]=ADJ[a]||[]).push({to:b,line:l.id,min:m});(ADJ[b]=ADJ[b]||[]).push({to:a,line:l.id,min:m})}});
+const near=(n,max)=>NODES.filter(m=>m!==n&&km(n,m)<=max);
+const WALK={};NODES.forEach(n=>WALK[n]=near(n,.7));
+function route(from,to,avoid){
+  if(!ALL[from]||!ALL[to]||from===to)return null;
+  const dist=new Map(),prev=new Map(),q=[],K=(n,m)=>n+'|'+m;
+  const push=(n,m,c,p)=>{const k=K(n,m);if(dist.has(k)&&dist.get(k)<=c)return;dist.set(k,c);prev.set(k,p);q.push([c,n,m])};
+  push(from,'walk',0,null);let end=null;
+  while(q.length){q.sort((a,b)=>a[0]-b[0]);const [c,n,m]=q.shift(),k=K(n,m);if(dist.get(k)<c)continue;if(n===to){end=k;break}
+    if(m!=='walk'||n===from){const ws=PL[n]||n===from?near(n,1.2):WALK[n];ws.forEach(v=>push(v,'walk',c+walkMin(n,v),k));if(km(n,to)<=(PL[to]?1.2:.7))push(to,'walk',c+walkMin(n,to),k)}
+    linesAt(n).forEach(l=>{if(l.id!==m)push(n,l.id,c+WAIT[l.kind]+(avoid&&avoid.has(l.id)?30:0),k)});
+    if(m!=='walk')(ADJ[n]||[]).forEach(e=>{if(e.line===m)push(e.to,m,c+e.min,k)})}
+  if(!end)return null;
+  const st=[];for(let k=end;k;k=prev.get(k)){const [n,m]=k.split('|');st.unshift({n,m,c:dist.get(k)})}
+  const legs=[];let wait=0;
+  for(let i=1;i<st.length;i++){const a=st[i-1],b=st[i],d=b.c-a.c;
+    if(b.m==='walk')legs.push({walk:1,from:a.n,to:b.n,min:d});
+    else if(a.n===b.n)wait+=d;
+    else{const L=legs[legs.length-1];if(L&&L.line===b.m&&!L.walk){L.stops.push(b.n);L.min+=d}else{legs.push({line:b.m,stops:[a.n,b.n],min:d,wait});wait=0}}}
+  const tot=st[st.length-1].c;return {legs,tot,lines:legs.filter(l=>l.line).map(l=>l.line)};
+}
+const RC={};
+function plans(from,to){const k=from+'>'+to;if(k in RC)return RC[k];const a=route(from,to);let r=a?[a]:[];
+  if(a&&a.lines.length){const b=route(from,to,new Set(a.lines));if(b&&b.lines.join()!==a.lines.join()&&b.tot<=a.tot+25)r.push(b)}return RC[k]=r}
+const routeNodes=p=>{const s=new Set();p.legs.forEach(l=>{if(l.walk){s.add(l.from);s.add(l.to)}else l.stops.forEach(x=>s.add(x))});return [...s]};
+const addMin=(t,m)=>{const [h,mi]=t.split(':').map(Number),x=(h*60+mi+Math.round(m))%1440;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
+
+// ---------- state
+const S={tab:'plan',view:'teen',from:'Arroios',to:'Escola Secundária de Camões',leave:'08:00',opt:0,pop:null,vb:null,focus:null,
+ lineSel:null,stSel:null,kind:'all',qs:0,tags:[],evOpen:'camoes-drivers',shareForm:false,
+ me:null,db:null,user:null,dl:null,local:false,state:'loading',canWrite:null,isEditor:false,refused:false,
+ members:[],events:[],orgSel:null,orgAs:'camoes',draft:{},routes:[],joins:[],reports:[],replies:{},thanks:[],rsvps:[],questions:[],names:{},myTrip:null,pCode:'',pTrip:null,done:{}};
+const C=['#e2584a','#2b59c3','#00a19a','#8b5cf6','#e8a400','#3b8a5a'];
+const nm=id=>id===S.me?'You':String(id).startsWith('n:')?id.slice(2):(S.names[id]||'Someone');
+const av=ids=>'<div class="av">'+ids.slice(0,5).map((x,i)=>'<i style="background:'+C[i%C.length]+'">'+esc(nm(x)[0])+'</i>').join('')+'</div>';
+const BAD=['Poorly lit','Crowded','Dirty','Felt unsafe','Late or skipped','Driver behaviour'],GOOD=['Clean','On time','Friendly driver','Felt safe'];
+const col=r=>r==null?'#9aa1ad':r>=4?'#1c8a4a':r>=3?'#c98a00':'#c8402f';
+const stars=n=>'★★★★★'.slice(0,Math.round(n))+'<span style="color:#d4d8e0">'+'★★★★★'.slice(0,5-Math.round(n))+'</span>';
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
+function done(k){S.done[k]=1;document.querySelectorAll('#tasks li').forEach(li=>li.classList.toggle('done',!!S.done[li.dataset.t]))}
+const writable=()=>!!(S.db&&S.me&&!S.refused);
+const why=()=>S.state==='loading'?'Still connecting, try again in a second.':!S.me?'Sign in to claude.ai to save.':'Saving needs editor access. Ask the owner to invite you.';
+async function w(fn,ok){if(!writable()){toast(why());return false}
+  try{await fn();if(ok)toast(ok);return true}catch(e){const c=e&&e.code;if(c==='invalid_argument'){S.refused=true;render();toast('Saving was refused for your access level.')}else toast('Could not save ('+(c||'error')+'). Try again.');return false}}
+function stats(){const m={};for(const r of S.reports){const k=r.stop;if(!k)continue;const o=m[k]||(m[k]={n:0,sum:0,tags:{}});o.n++;o.sum+=+r.stars||0;(r.tags||[]).forEach(t=>o.tags[t]=(o.tags[t]||0)+1)}
+  for(const k in m){const o=m[k];o.avg=o.sum/o.n;o.top=Object.entries(o.tags).sort((a,b)=>b[1]-a[1])[0]?.[0]||''}return m}
+const groups=()=>S.routes.filter(r=>ALL[r.from]&&ALL[r.to]).concat(DEMO);
+const membersOf=g=>(g.demo?g.members.map(n=>'n:'+n):[g.owner]).concat(S.joins.filter(j=>j.route===g.id&&j.uid!==g.owner).map(j=>j.uid));
+
+// ---------- map
+function mapHTML(p){
+  const used=p?new Set(p.lines):null,rn=p?new Set(routeNodes(p)):new Set();
+  let s='<rect x="-300" y="-300" width="1200" height="1100" fill="#f1eee8"/><path d="M'+RIVER.map(q=>xy(q).join(',')).join('L')+'Z" fill="#b9d3ee"/>';
+  s+=AREAS.map(([n,la,lo])=>{const [x,y]=xy([la,lo]);return '<text class="area" data-lx="'+x+'" data-ly="'+y+'" data-fs="10.5" text-anchor="middle"'+(n==='Rio Tejo'?' style="fill:#5d82b5"':'')+'>'+esc(n)+'</text>'}).join('');
+  s+=LINES.slice().sort((a,b)=>(a.kind==='metro')-(b.kind==='metro')).map(l=>{const d='M'+l.stops.map(n=>pos(n).join(',')).join('L'),op=!p?1:used.has(l.id)?.3:.16;
+    return '<path d="'+d+'" fill="none" stroke="'+l.col+'" stroke-width="'+(l.kind==='metro'?4.5:2.4)+'"'+(l.kind==='bus'?' stroke-dasharray="7 4"':l.kind==='tram'?' stroke-dasharray="2 4"':'')+' stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity="'+op+'"/><path d="'+d+'" fill="none" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke" data-line="'+esc(l.id)+'"/>'}).join('');
+  if(p)s+=p.legs.map(l=>l.walk?'<path d="M'+pos(l.from).join(',')+'L'+pos(l.to).join(',')+'" stroke="#4b5260" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round" fill="none" vector-effect="non-scaling-stroke"/>'
+    :'<path d="M'+l.stops.map(n=>pos(n).join(',')).join('L')+'" stroke="'+LN(l.line).col+'" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>').join('');
+  s+=NODES.map(n=>{const [x,y]=pos(n),on=!p||rn.has(n),m=!!ST[n];return '<circle cx="'+x+'" cy="'+y+'" data-r="'+(rn.has(n)?4.6:m?3.4:2.4)+'" fill="#fff" stroke="'+(m?'#4b5260':'#8a8f99')+'" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="'+(on?1:.45)+'" data-st="'+esc(n)+'"'+(m?'':' data-minz="1.8"')+'/>'}).join('');
+  s+=NODES.map(n=>{const [x,y]=pos(n),show=rn.has(n),left=x>330;return '<text data-lx="'+x+'" data-ly="'+y+'" data-dx="'+(left?7:-7)+'" data-dy="3.5" data-fs="'+(show?11:10)+'" text-anchor="'+(left?'start':'end')+'" data-minz="'+(show?0:HUBS.includes(n)?1.5:3.2)+'" style="font-weight:'+(show?700:500)+'">'+esc(n)+'</text>'}).join('');
+  [[S.from,'#1c8a4a'],[S.to,'#c8402f']].forEach(([n,c])=>{if(!ALL[n])return;const [x,y]=pos(n);s+='<circle cx="'+x+'" cy="'+y+'" data-r="7" fill="'+c+'" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>'+(PL[n]?'<text data-lx="'+x+'" data-ly="'+y+'" data-dx="0" data-dy="-11" data-fs="11" text-anchor="middle" style="font-weight:700">'+esc(n)+'</text>':'')});
+  return '<div class="mapbox"><svg id="msvg" role="img" aria-label="Map of Lisbon with metro, bus and tram lines. Drag to move, pinch or use the buttons to zoom.">'+s+'</svg>'
+   +'<div class="zoom"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="fit" aria-label="Show all of Lisbon">⤢</button></div>'
+   +'<div class="mlegend"><span><i></i>metro</span><span><i class="bus"></i>bus</span><span><i class="tram"></i>tram</span></div></div>';
+}
+const mapBox=()=>$('msvg');
+function applyVb(){const s=mapBox();if(!s)return;s.setAttribute('viewBox',S.vb.join(' '));const u=S.vb[2]/(s.clientWidth||360),z=MW/S.vb[2];
+  s.querySelectorAll('[data-r]').forEach(c=>{c.setAttribute('r',c.dataset.r*u);c.style.display=z>=(+c.dataset.minz||0)?'':'none'});
+  s.querySelectorAll('text[data-lx]').forEach(t=>{t.setAttribute('font-size',(+t.dataset.fs||10)*u);t.setAttribute('x',+t.dataset.lx+(+t.dataset.dx||0)*u);t.setAttribute('y',+t.dataset.ly+(+t.dataset.dy||0)*u);t.style.display=z>=(+t.dataset.minz||0)?'':'none';t.style.strokeWidth=3*u+'px'})}
+function fit(names){const s=mapBox();if(!s)return;const cw=s.clientWidth||360,ch=s.clientHeight||290;
+  if(!names||!names.length){const w=MW;S.vb=[0,(MH-w*ch/cw)/2,w,w*ch/cw];return applyVb()}
+  const ps=names.filter(n=>ALL[n]).map(pos),xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1]);
+  const x0=Math.min(...xs)-25,x1=Math.max(...xs)+25,y0=Math.min(...ys)-25,y1=Math.max(...ys)+25,w=Math.max(x1-x0,(y1-y0)*cw/ch,80),h=w*ch/cw;S.vb=[(x0+x1)/2-w/2,(y0+y1)/2-h/2,w,h];applyVb()}
+function zoomAt(f,sx,sy){const s=mapBox(),cw=s.clientWidth,ch=s.clientHeight,v=S.vb,px=v[0]+sx/cw*v[2],py=v[1]+sy/ch*v[3];
+  const w=Math.max(40,Math.min(640,v[2]/f)),h=w*ch/cw;S.vb=[px-sx/cw*w,py-sy/ch*h,w,h];applyVb()}
+const ptr=new Map();let pinch0=null,downAt=null,downTarget=null,moved=false;
+function bindMap(){const s=mapBox();if(!s)return;ptr.clear();
+  if(S.focus||!S.vb){fit(S.focus);S.focus=null}else{S.vb[3]=S.vb[2]*s.clientHeight/s.clientWidth;applyVb()}
+  s.addEventListener('pointerdown',e=>{s.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1){downAt=[e.clientX,e.clientY];downTarget=e.target;moved=false}else{pinch0=null;moved=true}});
+  s.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const pv=ptr.get(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);const cw=s.clientWidth;
+    if(ptr.size===1){if(Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>6)moved=true;if(moved){S.vb[0]-=(e.clientX-pv[0])/cw*S.vb[2];S.vb[1]-=(e.clientY-pv[1])/cw*S.vb[2];applyVb()}}
+    else if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=s.getBoundingClientRect();if(pinch0)zoomAt(d/pinch0,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top);pinch0=d}});
+  s.addEventListener('pointerup',e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch0=null;if(!ptr.size&&!moved&&downTarget){const t=downTarget.closest('[data-st],[data-line]');S.pop=t?(t.dataset.st?{type:'stop',id:t.dataset.st}:{type:'line',id:t.dataset.line}):null;render()}});
+  s.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);moved=true});
+  s.addEventListener('wheel',e=>{e.preventDefault();const r=s.getBoundingClientRect();zoomAt(e.deltaY<0?1.25:.8,e.clientX-r.left,e.clientY-r.top)},{passive:false})}
+
+// ---------- plan tab
+function placeOpts(sel){const g=(lab,arr)=>'<optgroup label="'+lab+'">'+arr.sort((a,b)=>a.localeCompare(b,'pt')).map(n=>'<option'+(n===sel?' selected':'')+'>'+esc(n)+'</option>').join('')+'</optgroup>';
+  return g('Schools and places',Object.keys(PL))+g('Metro stations',Object.keys(ST))+g('Bus and tram stops',Object.keys(BS))}
+function tripCard(){const t=S.myTrip;if(!t||t.status==='arrived')return '';const s=t.status==='started'?1:2;
+  return '<div class="card hero" style="padding:12px 14px"><div class="k">Trip in progress · '+esc(t.from)+' → '+esc(t.to)+'</div><div class="row" style="margin-top:6px;flex-wrap:nowrap"><div style="flex:1"><div class="k">Code for your parent</div><span class="code" style="font-size:24px;padding:4px 10px;margin:2px 0 0">'+esc(t.code)+'</span></div>'
+   +'<button class="btn sm" data-trip="'+(s===1?'met':'arrived')+'">'+(s===1?'I met the group':'I arrived')+'</button><button class="btn ghost sm" data-trip="stop" aria-label="Stop sharing">Stop</button></div>'
+   +'<div class="k" style="margin-top:6px">'+(s===1?'Step 1 of 3 done: left home':'Step 2 of 3 done: met the group')+'</div></div>'}
+function popHTML(){const p=S.pop;if(!p)return '';const st=stats()[p.id];
+  if(p.type==='line'){const l=LN(p.id),d=drv(p.id);return '<div class="pop"><div class="row">'+chip(p.id)+'<span class="meta">'+(st?st.avg.toFixed(1)+'★ · '+st.n+' review'+(st.n>1?'s':''):'No reviews yet')+(d?' · '+esc(d.n)+' driving':'')+'</span><span class="sp"></span><button class="btn sm" data-open-line="'+esc(p.id)+'">Open</button></div></div>'}
+  const ls=linesAt(p.id);return '<div class="pop"><div class="row"><b style="font-size:15px">'+esc(p.id)+'</b><span class="meta">'+(st?st.avg.toFixed(1)+'★':'')+'</span><span class="sp"></span>'+ls.map(l=>chip(l.id)).join(' ')+'</div><div class="row" style="margin-top:8px"><button class="btn ghost sm" data-set-from="'+esc(p.id)+'">From here</button><button class="btn ghost sm" data-set-to="'+esc(p.id)+'">To here</button><span class="sp"></span><button class="btn sm" data-open-st="'+esc(p.id)+'">Rate</button></div></div>'}
+function itin(p){const st=stats();let t=S.leave,h='<ol class="legs">';
+  p.legs.forEach(l=>{if(l.walk){h+='<li class="walk"><span class="m"></span><div><p><b>Walk '+Math.max(1,Math.round(l.min))+' min</b> to '+esc(l.to)+'</p></div></li>';t=addMin(t,l.min);return}
+    const L=LN(l.line),d=drv(l.line),r=st[l.line];t=addMin(t,l.wait);
+    h+='<li style="--c:'+L.col+'"><span class="m"></span><div><p>'+chip(l.line)+' <b>'+esc(l.stops[0])+'</b> → <b>'+esc(l.stops[l.stops.length-1])+'</b></p><p class="meta">Departs about '+t+' · '+(l.stops.length-1)+' stop'+(l.stops.length>2?'s':'')+' · '+Math.round(l.min)+' min</p>'
+     +(d?'<button class="drow" data-open-line="'+esc(l.line)+'"><span class="face sm">'+esc(d.n[0])+'</span><span style="flex:1"><b>'+esc(d.n)+'</b> is driving · '+(d.chat?'happy to chat':'prefers quiet')+'<br><span class="meta">'+(r?r.avg.toFixed(1)+'★ from '+r.n+' young people':'No ratings yet')+' · tap to rate</span></span></button>':'')+'</div></li>';t=addMin(t,l.min)});
+  return h+'<li><span class="m" style="background:#c8402f"></span><div><p><b>Arrive at '+esc(S.to)+'</b> about '+addMin(S.leave,p.tot)+'</p></div></li></ol>'}
+function groupCard(g){const m=membersOf(g),inG=m.includes(S.me),own=!g.demo&&g.owner===S.me,pp=plans(g.from,g.to)[0];
+  const names=m.map(nm),who=names.slice(0,3).join(', ')+(names.length>3?' +'+(names.length-3):'');
+  const board=pp&&pp.legs.find(l=>l.line);
+  return '<div class="card'+(inG?' joined':'')+'"><div class="row">'+(pp?pp.lines.map(chip).join(' '):'')+'<span class="sp"></span>'+(g.demo?'<span class="pill">Example</span>':'')+(own?'<span class="pill ok">Your trip</span>':inG?'<span class="pill ok">You’re in ✓</span>':'')+'</div>'
+   +'<p class="t" style="margin:8px 0 2px">'+esc(g.from)+' → '+esc(g.to)+'</p><p class="meta" style="margin:0 0 10px">'+esc(g.when)+' at '+esc(g.time)+(board?' · meet at '+esc(board.stops[0]):'')+'</p>'+(()=>{const f=g.demo?g.members.filter(n=>FRIENDS.includes(n)):[];return f.length?'<p class="friend">👋 '+esc(f.join(' and '))+(f.length>1?' are':' is')+' in your class</p>':''})()
+   +(g.note?'<p style="margin:-4px 0 10px;font-size:14px">“'+esc(g.note)+'”</p>':'')
+   +'<div class="row">'+av(m)+'<span class="meta">'+esc(who)+'</span><span class="sp"></span>'
+   +(own?'<button class="btn ghost sm" data-del="'+esc(g.id)+'">Remove</button>':inG?(S.myTrip&&S.myTrip.status!=='arrived'?'':'<button class="btn sm" data-start="'+esc(g.id)+'">Start trip</button>')+'<button class="btn ghost sm" data-leave="'+esc(g.id)+'">Leave</button>':'<button class="btn" data-join="'+esc(g.id)+'">Join</button>')+'</div></div>'}
+function people(p){const gs=groups(),same=gs.filter(g=>km(g.to,S.to)<=.5),mine=new Set(p.lines);
+  const onLine=gs.filter(g=>!same.includes(g)&&(plans(g.from,g.to)[0]||{lines:[]}).lines.some(l=>mine.has(l)));
+  let h='<div class="h">Going to '+esc(S.to)+' too</div>'+(same.length?same.map(groupCard).join(''):'<div class="empty" style="padding:8px">Nobody shares this destination yet.</div>');
+  if(onLine.length)h+='<div class="h">Also on your lines</div>'+onLine.slice(0,4).map(groupCard).join('');
+  h+=S.shareForm?'<div class="card"><p class="t">Share this trip so others can join</p><p class="meta" style="margin:2px 0 0">'+esc(S.from)+' → '+esc(S.to)+', leaving at '+esc(S.leave)+'</p><label class="meta" for="when" style="display:block;margin:10px 0 4px">Which days</label><select id="when"><option>Weekdays</option><option>Mon–Wed–Fri</option><option>Tue–Thu</option><option>Saturdays</option><option>Tomorrow only</option></select><div class="row" style="margin-top:10px"><button class="btn ghost" data-share="cancel">Cancel</button><span class="sp"></span><button class="btn" data-share="save">Share trip</button></div></div>'
+   :'<button class="btn ghost full" data-share="open">Share my trip so others can join</button>';
+  return h}
+function planTab(){const ps=plans(S.from,S.to),p=ps[S.opt]||ps[0];
+  let h=tripCard()+'<div class="card pf"><span class="d"></span><select id="fromSel" aria-label="From">'+placeOpts(S.from)+'</select><button class="swap" id="swap" aria-label="Swap from and to">⇅</button><span class="d b"></span><select id="toSel" aria-label="To">'+placeOpts(S.to)+'</select><div class="lv"><label for="leave">Leave at</label><input type="time" id="leave" value="'+esc(S.leave)+'"></div></div>';
+  h+=mapHTML(p)+popHTML();
+  if(!p)return h+'<div class="empty">'+(S.from===S.to?'Pick two different places.':'No route found between these places.')+'</div>';
+  h+='<div class="opts">'+ps.map((q,i)=>'<button data-opt="'+i+'" class="'+(q===p?'on':'')+'">'+(i?'Alternative':'Fastest')+'<b>'+Math.round(q.tot)+' min</b>'+(q.lines.length?q.lines.join(' + '):'Walk')+'</button>').join('')+'</div>';
+  return h+itin(p)+people(p)}
+
+// ---------- lines tab
+function linesTab(){if(S.stSel||S.lineSel)return detail();const st=stats();
+  let h='<div class="chips" style="margin-bottom:10px">'+[['all','All'],['metro','Metro'],['bus','Bus'],['tram','Tram']].map(([k,l])=>'<button class="chip'+(S.kind===k?' on':'')+'" data-kind="'+k+'">'+l+'</button>').join('')+'</div><div class="card" style="padding:2px 14px">';
+  h+=LINES.filter(l=>S.kind==='all'||l.kind===S.kind).map(l=>{const r=st[l.id],d=drv(l.id);return '<button class="lrow" data-open-line="'+esc(l.id)+'"><span class="sw2" style="background:'+l.col+'"></span><span style="flex:1"><b>'+esc(l.id)+'</b><br><span class="meta">'+(r?r.n+' review'+(r.n>1?'s':'')+(r.top?' · '+esc(r.top):''):'No reviews yet')+' · '+esc(d.n)+' driving</span></span><b style="color:'+col(r&&r.avg)+'">'+(r?r.avg.toFixed(1)+'★':'–')+'</b></button>'}).join('')+'</div>';
+  const worst=Object.entries(st).filter(([k])=>ALL[k]).sort((a,b)=>a[1].avg-b[1].avg).slice(0,5);
+  h+='<div class="h">Stops with the lowest ratings</div>'+(worst.length?'<div class="card" style="padding:2px 14px">'+worst.map(([k,o])=>'<button class="lrow" data-open-st="'+esc(k)+'"><span style="flex:1"><b>'+esc(k)+'</b><br><span class="meta">'+o.n+' review'+(o.n>1?'s':'')+(o.top?' · '+esc(o.top):'')+'</span></span><b style="color:'+col(o.avg)+'">'+o.avg.toFixed(1)+'★</b></button>').join('')+'</div>':'<div class="empty" style="padding:8px">Rate a stop from the map or a line page, and the worst ones show up here.</div>');
+  return h}
+function detail(){const key=S.lineSel||S.stSel,isL=!!S.lineSel,L=isL&&LN(key),st=stats()[key],d=isL&&drv(key);
+  let h='<div class="card"><div class="row"><div style="flex:1"><p class="t" style="font-size:18px">'+esc(key)+'</p><p class="meta" style="margin:2px 0 0">'+(isL?(L.kind==='metro'?'Metro line':L.kind==='bus'?'Bus line (simplified route)':'Tram line (simplified route)')+' · '+L.stops.length+' stops':'Stop on '+linesAt(key).map(l=>l.id).join(', '))+'</p></div><button class="btn ghost sm" data-back="1" aria-label="Back">✕</button></div>'
+   +'<div class="score"><b style="color:'+col(st&&st.avg)+'">'+(st?st.avg.toFixed(1):'–')+'</b><div><div class="st5" style="font-size:20px">'+stars(st?st.avg:0)+'</div><span class="meta">'+(st?st.n+' review'+(st.n>1?'s':''):'No reviews yet')+'</span></div></div>';
+  {const ex=isL&&EXSAFE[key],rs=S.reports.filter(r=>r.stop===key),n=(ex?ex[0]:0)+rs.length,sf=(ex?ex[1]:0)+rs.filter(r=>r.stars>=4&&!(r.tags||[]).includes('Felt unsafe')).length;
+   if(n)h+='<div class="safe"><b>'+Math.round(sf/n*100)+'%</b><div style="flex:1;min-width:0"><p>of '+n+' trips felt safe to young riders</p>'+(ex?'<span class="pill" style="margin:4px 0">Example</span>':'')+'<p class="meta">How safe this line <i>feels</i> to teens who rated it. Not a safety guarantee: report problems to the operator.</p></div></div>'}
+  if(st){const tg=Object.entries(st.tags).sort((a,b)=>b[1]-a[1]).slice(0,4),mx=tg[0]?tg[0][1]:1;if(tg.length)h+='<div class="ibars">'+tg.map(([t,c])=>'<div><span>'+esc(t)+'</span><span class="tr"><i style="width:'+(c/mx*100)+'%;background:'+(BAD.includes(t)?'#c8402f':'#1c8a4a')+'"></i></span><span>'+c+'</span></div>').join('')+'</div>'}
+  h+='<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><p class="t" style="font-size:14px">'+(S.qs?'Your rating':'How was it for you? One tap is enough.')+'</p><div class="stars">'+[1,2,3,4,5].map(n=>'<button data-star="'+n+'" class="'+(n<=S.qs?'on':'')+'" aria-label="'+n+' stars">★</button>').join('')+'</div>'
+   +(S.qs?'<p class="meta" style="margin:6px 0 0">Want to say why? Add tags (optional).</p><div class="chips" style="margin-top:6px">'+BAD.map(t=>'<button class="chip'+(S.tags.includes(t)?' on':'')+'" data-tag="'+t+'">'+t+'</button>').join('')+GOOD.map(t=>'<button class="chip good'+(S.tags.includes(t)?' on':'')+'" data-tag="'+t+'">'+t+'</button>').join('')+'</div><textarea id="cm" maxlength="280" placeholder="Anything else? (optional)" style="margin-top:8px"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost sm" data-qcancel="1">Cancel</button><span class="sp"></span><button class="btn" id="send">Send rating</button></div>':'')+'</div></div>';
+  if(d){const n=S.thanks.filter(t=>t.driver===key).length,mine=S.thanks.some(t=>t.driver===key&&t.uid===S.me);
+    h+='<div class="h">Who drives this line</div><div class="card"><div class="row" style="flex-wrap:nowrap;gap:14px"><span class="face">'+esc(d.n[0])+'</span><div><p class="t" style="font-size:18px">'+esc(d.n)+'</p><p class="meta" style="margin:2px 0 6px">'+esc(d.role)+' · '+d.yrs+' years on Lisbon lines</p><span class="pill'+(d.chat?' ok':'')+'">'+(d.chat?'Happy to chat':'Prefers a quiet ride')+'</span></div></div>'
+     +'<div class="facts"><div><b>Likes</b>'+esc(d.likes)+'</div><div><b>At home</b>'+esc(d.home)+'</div><div style="grid-column:1/-1"><b>Tip for you</b>'+esc(d.tip)+'</div></div>'
+     +'<button class="btn full" id="thx" style="margin-top:12px"'+(mine?' disabled':'')+'>'+(mine?'Thanks sent ✓':'Say thanks to '+esc(d.n))+'</button><p class="meta" style="text-align:center;margin:6px 0 0">'+(n?n+' '+(n>1?'people':'person')+' thanked '+esc(d.n):'Nobody has thanked '+esc(d.n)+' yet')+' · sample profile, shared by the driver’s choice</p></div>'}
+  if(isL)h+='<div class="h">Stops</div><div class="chips">'+L.stops.map(n=>'<button class="chip" data-open-st="'+esc(n)+'">'+esc(n)+'</button>').join('')+'</div>';
+  else h+='<div class="h">Lines here</div><div class="chips">'+linesAt(key).map(l=>'<button class="chip" data-open-line="'+esc(l.id)+'">'+esc(l.id)+'</button>').join('')+'</div>';
+  const rv=S.reports.filter(r=>r.stop===key).sort((a,b)=>b.at-a.at),rp=S.replies[slug(key)];
+  h+='<div class="h">Reviews</div>'+(rp?'<div class="reply" style="margin:0 0 8px"><b>'+esc(rp.by||'Operator')+':</b> '+esc(rp.text)+'</div>':'');
+  if(S.isEditor&&st)h+='<div class="row" style="margin-bottom:8px;flex-wrap:nowrap"><input type="text" maxlength="200" placeholder="Reply as operator or Junta (team only)" id="rp"><button class="btn sm" data-reply="'+esc(key)+'">Post</button></div>';
+  h+=rv.length?rv.slice(0,8).map(r=>'<div class="rev"><div class="row"><span class="st5">'+stars(r.stars)+'</span><span class="sp"></span><span class="meta">'+ago(r.at)+'</span></div>'+((r.tags||[]).length?'<p class="meta" style="margin:2px 0 0">'+esc(r.tags.join(' · '))+'</p>':'')+(r.comment?'<p style="margin:4px 0 0;font-size:14px">“'+esc(r.comment)+'”</p>':'')+'</div>').join(''):'<div class="empty" style="padding:8px">No reviews yet. Be the first with the stars above.</div>';
+  return h}
+
+// ---------- events tab
+function eventsTab(){return '<p class="meta" style="margin:0 2px 10px">Meet the people who run your lines and the people who decide on them. Schools and clubs post their own events from the Org view.</p>'+allEvents().map(e=>{
+  const going=e.base+S.rsvps.filter(r=>r.event===e.id).length,mine=S.rsvps.some(r=>r.event===e.id&&r.uid===S.me),open=S.evOpen===e.id,qs=S.questions.filter(q=>q.event===e.id).sort((a,b)=>b.at-a.at);
+  let h='<div class="card"><div class="ev"><div class="cal"><b>'+e.d+'</b><span>'+e.m+'</span></div><div><p class="t">'+esc(e.title)+'</p><p class="meta" style="margin:2px 0 0">'+esc(e.time)+' · '+esc(e.where)+'</p><p class="meta" style="margin:2px 0 0">By '+esc(e.by)+(e.posted?'':' · example')+'</p><div class="row" style="margin-top:8px"><span class="meta"><b style="color:var(--ink)">'+going+'</b> going</span><span class="sp"></span>'
+   +'<button class="btn sm'+(mine?' ghost':'')+'" data-rsvp="'+e.id+'">'+(mine?'Going ✓':'I’m going')+'</button>'+(open?'':'<button class="btn ghost sm" data-ev="'+e.id+'">Details</button>')+'</div></div></div>';
+  if(open){h+='<p style="font-size:14px;margin:12px 0 0">'+esc(e.text)+'</p><p class="meta" style="margin:8px 0 0">'+esc(e.day)+'</p>'+(e.agenda?'<ul class="agenda">'+e.agenda.map(a=>'<li><b>'+a[0]+'</b><span>'+esc(a[1])+'</span></li>').join('')+'</ul>':'')
+    +'<button class="btn ghost full" style="margin-top:12px" data-goto="'+esc(e.to)+'">Plan my route there</button>'
+    +'<div class="h" style="margin-top:14px">'+(e.id==='camoes-drivers'?'Questions for the drivers':'Questions and ideas')+' ('+qs.length+')</div>'
+    +'<div class="row" style="flex-wrap:nowrap"><input type="text" id="qIn" maxlength="200" placeholder="'+(e.id==='camoes-drivers'?'e.g. What do you do when someone bothers a passenger?':'Your question or idea')+'"><button class="btn sm" data-ask="'+e.id+'">Send</button></div>'
+    +(qs.length?qs.slice(0,6).map(q=>'<div class="q">'+esc(q.text)+'<br><span class="meta">'+ago(q.at)+'</span></div>').join(''):'<p class="meta" style="margin:8px 0 0">Questions are shown without your name and shared with the drivers before the event.</p>')}
+  return h+'</div>'}).join('')}
+
+// ---------- schools, clubs and organisations
+const fmtDay=iso=>{const t=new Date(iso+'T00:00');return isNaN(t)?null:t};
+function allEvents(){const posted=S.events.filter(x=>x.title&&x.date&&x.place&&fmtDay(x.date)).map(x=>{const t=fmtDay(x.date);
+  return {id:x.id,iso:x.date,d:String(t.getDate()).padStart(2,'0'),m:t.toLocaleString('en-GB',{month:'short'}),day:t.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),
+   time:x.start+(x.end?'–'+x.end:''),title:x.title,where:x.place,to:ALL[x.place]?x.place:'',base:0,text:(x.kind?x.kind+'. ':'')+(x.text||''),org:x.org,by:ORG(x.org)?ORG(x.org).name:'An organisation',posted:1,owner:x.owner}});
+  return EVENTS.concat(posted).sort((a,b)=>a.iso.localeCompare(b.iso))}
+const isMember=o=>S.members.some(m=>m.org===o.id&&m.uid===S.me);
+const orgCount=o=>o.members+S.members.filter(m=>m.org===o.id).length;
+const orgTrips=o=>groups().filter(g=>g.org===o.id);
+const dv=(k,def)=>esc(S.draft[k]!=null?S.draft[k]:def);
+function orgRow(o){const mine=isMember(o),n=orgTrips(o).length;
+  return '<button class="org'+(mine?' mine':'')+'" data-org="'+o.id+'"><span class="oi" style="background:'+o.c+'">'+esc(o.name.split(' ').filter(w=>w.length>3).slice(-1)[0][0])+'</span><span><b>'+esc(o.name)+'</b><br><span class="meta">'+esc(o.type)+' · '+orgCount(o)+' members'+(n?' · '+n+' trip'+(n>1?'s':'')+' posted':'')+'</span></span><span class="meta">'+(mine?'Joined':'›')+'</span></button>'}
+function clubsTab(){if(S.orgSel)return orgPage(ORG(S.orgSel));const mine=ORGS.filter(isMember),rest=ORGS.filter(o=>!isMember(o));
+  return '<p class="meta" style="margin:0 2px 10px">Your school, sports club or association. See who from there goes your way, and post when you leave so others can join.</p>'
+   +'<div class="h">My schools and clubs</div>'+(mine.length?mine.map(orgRow).join(''):'<div class="empty" style="padding:8px">You haven’t joined any yet. Find yours below.</div>')
+   +'<div class="h">Find your school or club</div>'+rest.map(orgRow).join('')+'<p class="meta" style="margin:8px 2px 0">Example organisations: the schools are real places, the clubs are made up.</p>'}
+function orgPage(o){const mine=isMember(o),trips=orgTrips(o),from=S.draft.pFrom||S.from,p=plans(from,o.place)[0];
+  const names=[...new Set(trips.flatMap(g=>membersOf(g)))];
+  let h='<div class="card hero"><div class="row" style="flex-wrap:nowrap"><span class="oi" style="background:#fff;color:'+o.c+'">'+esc(o.name.split(' ').filter(w=>w.length>3).slice(-1)[0][0])+'</span><div style="flex:1"><p style="font:800 20px/1.15 Archivo;margin:0">'+esc(o.name)+'</p><div class="k">'+esc(o.type)+' · '+orgCount(o)+' members · at '+esc(o.place)+'</div></div><button class="btn ghost sm" data-orgback="1" aria-label="Back">✕</button></div>'
+   +'<div class="row" style="margin-top:10px">'+av(names)+'<span class="k">'+(names.length?names.length+' travel here with Juntos':'')+'</span><span class="sp"></span><button class="btn sm'+(mine?' ghost':'')+'" data-orgjoin="'+o.id+'">'+(mine?'Joined ✓':'Join')+'</button></div></div>';
+  h+='<div class="card"><p class="t">Going there? Post your trip</p><p class="meta" style="margin:2px 0 0">Members see it and can join you.</p>'
+   +'<label class="lab" for="pFrom">I leave from</label><select id="pFrom" data-k="pFrom">'+placeOpts(from)+'</select>'
+   +'<div class="row" style="gap:8px;flex-wrap:nowrap"><div style="flex:1"><label class="lab" for="pWhen">When</label><select id="pWhen" data-k="pWhen">'+['Today','Tomorrow','Weekdays','Mon–Wed–Fri','Tue–Thu','Saturdays','Sundays'].map(x=>'<option'+(x===(S.draft.pWhen||'Today')?' selected':'')+'>'+x+'</option>').join('')+'</select></div>'
+   +'<div style="width:8.5em"><label class="lab" for="pTime">Leaving at</label><input type="time" id="pTime" data-k="pTime" value="'+dv('pTime','17:30')+'"></div></div>'
+   +'<label class="lab" for="pNote">Message (optional)</label><input type="text" id="pNote" data-k="pNote" maxlength="100" value="'+dv('pNote','')+'" placeholder="e.g. anyone is free to join">'
+   +'<p class="meta" style="margin:10px 0 0">'+(p?'You’ll take '+esc(p.lines.length?p.lines.join(' + '):'a short walk')+', about '+Math.round(p.tot)+' min.':'No route found from there.')+'</p>'
+   +'<button class="btn full" style="margin-top:10px" data-post="'+o.id+'">Post: “I’m going, join me”</button></div>';
+  h+='<div class="h">Who’s going, and when</div>'+(trips.length?trips.map(groupCard).join(''):'<div class="empty" style="padding:8px">No trips posted yet. Be the first.</div>');
+  const ev=allEvents().filter(e=>e.org===o.id);
+  if(ev.length)h+='<div class="h">Events</div>'+ev.map(e=>'<button class="lrow" data-evopen="'+esc(e.id)+'"><span class="cal" style="width:44px;padding:4px 0"><b style="font-size:18px">'+e.d+'</b><span>'+esc(e.m)+'</span></span><span style="flex:1"><b>'+esc(e.title)+'</b><br><span class="meta">'+esc(e.time)+'</span></span><span class="meta">›</span></button>').join('');
+  return h}
+function orgTab(){const o=ORG(S.orgAs)||ORGS[0],ev=allEvents().filter(e=>e.org===o.id);
+  let h='<p class="meta" style="margin:0 2px 10px">For schools, clubs and associations: post mobility events, so your members find them and can plan the trip there together.</p>'
+   +'<label class="lab" for="orgAs" style="margin-top:0">Posting as</label><select id="orgAs">'+ORGS.map(x=>'<option value="'+x.id+'"'+(x.id===o.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>'
+   +'<div class="row" style="margin:8px 2px 12px"><span class="meta"><b style="color:var(--ink)">'+orgCount(o)+'</b> members · <b style="color:var(--ink)">'+orgTrips(o).length+'</b> trip'+(orgTrips(o).length===1?'':'s')+' posted to here</span></div>'
+   +'<div class="card"><p class="t">Post a mobility event</p>'
+   +'<label class="lab" for="evTitle">Title</label><input type="text" id="evTitle" data-k="evTitle" maxlength="80" value="'+dv('evTitle','')+'" placeholder="e.g. Cycling safely to school: workshop">'
+   +'<label class="lab" for="evKind">Type</label><select id="evKind" data-k="evKind">'+['Talk with drivers or operators','Travel together to an event','Safety walk','Workshop','Other'].map(x=>'<option'+(x===S.draft.evKind?' selected':'')+'>'+x+'</option>').join('')+'</select>'
+   +'<label class="lab" for="evDate">Date</label><input type="date" id="evDate" data-k="evDate" value="'+dv('evDate','')+'" style="width:100%;font:16px Inter;padding:8px;border:1px solid #cfd4de;border-radius:10px">'
+   +'<div class="row" style="gap:8px;flex-wrap:nowrap">'
+   +'<div style="flex:1"><label class="lab" for="evStart">From</label><input type="time" id="evStart" data-k="evStart" value="'+dv('evStart','16:30')+'"></div><div style="flex:1"><label class="lab" for="evEnd">To</label><input type="time" id="evEnd" data-k="evEnd" value="'+dv('evEnd','18:00')+'"></div></div>'
+   +'<label class="lab" for="evPlace">Place</label><select id="evPlace" data-k="evPlace">'+placeOpts(S.draft.evPlace||o.place)+'</select>'
+   +'<label class="lab" for="evText">Description</label><textarea id="evText" data-k="evText" maxlength="500" placeholder="What happens, who comes, what to bring">'+dv('evText','')+'</textarea>'
+   +'<button class="btn full" style="margin-top:12px" data-postev="'+o.id+'">Post event</button></div>';
+  h+='<div class="h">Events by '+esc(o.name)+'</div>'+(ev.length?ev.map(e=>{const going=e.base+S.rsvps.filter(r=>r.event===e.id).length,qs=S.questions.filter(q=>q.event===e.id).sort((a,b)=>b.at-a.at);
+    return '<div class="card"><div class="ev"><div class="cal"><b>'+e.d+'</b><span>'+esc(e.m)+'</span></div><div><p class="t">'+esc(e.title)+'</p><p class="meta" style="margin:2px 0 0">'+esc(e.time)+' · '+esc(e.where)+'</p><div class="row" style="margin-top:6px"><span class="meta"><b style="color:var(--ink)">'+going+'</b> going · <b style="color:var(--ink)">'+qs.length+'</b> questions</span><span class="sp"></span>'+(e.posted&&e.owner===S.me?'<button class="btn ghost sm" data-delev="'+esc(e.id)+'">Remove</button>':'')+'</div></div></div>'
+     +(qs.length?'<div style="margin-top:8px">'+qs.slice(0,3).map(q=>'<div class="q">'+esc(q.text)+'</div>').join('')+'</div>':'')+'</div>'}).join(''):'<div class="empty" style="padding:8px">No events yet. Post your first one above.</div>');
+  return h}
+
+// ---------- parent view
+function parentTab(){let h='<div class="card"><label class="meta" for="pc">Code from your child</label><div class="row" style="margin-top:4px;flex-wrap:nowrap"><input type="text" id="pc" maxlength="4" value="'+esc(S.pCode)+'" placeholder="e.g. K7QM" style="text-transform:uppercase"><button class="btn" id="pgo">Follow</button></div></div>';
+  const t=S.pTrip;if(!S.pCode)return h+'<div class="empty">Your child starts a trip after joining a group, and gets a 4-letter code to give you.</div>';
+  if(!t)return h+'<div class="empty">No active trip with code '+esc(S.pCode)+'. Check the code with your child.</div>';
+  const g=groups().find(x=>x.id===t.route),m=g?membersOf(g):[],p=plans(t.from,t.to)[0];
+  const step=(on,txt,sub)=>'<li style="--c:'+(on?'#1c8a4a':'#c5cad4')+'"><span class="m"></span><div><p><b>'+txt+'</b></p>'+(sub?'<p class="meta">'+sub+'</p>':'')+'</div></li>';
+  const hm=x=>x?new Date(x).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'';
+  h+='<div class="card hero"><div class="k">'+(t.status==='arrived'?'Arrived safely':'On the way')+'</div><p style="font:800 22px/1.15 Archivo;margin:2px 0 8px">'+esc(t.from)+' → '+esc(t.to)+'</p><div class="row">'+av(m)+'<span class="k">'+(m.length>1?'travelling with '+(m.length-1)+' other'+(m.length===2?'':'s'):'travelling alone')+'</span></div></div>'
+   +'<div class="card"><ol class="legs">'+step(true,'Trip started · '+hm(t.startedAt),p?'Route: '+p.lines.join(' + '):'')+step(t.status!=='started','Met the group'+(t.metAt?' · '+hm(t.metAt):''))+step(t.status==='arrived','Arrived'+(t.arrivedAt?' · '+hm(t.arrivedAt):''))+'</ol></div>';
+  if(p)h+=p.lines.map(l=>{const d=drv(l);return d?'<div class="card row" style="padding:10px 12px;flex-wrap:nowrap"><span class="face sm">'+esc(d.n[0])+'</span><span class="meta" style="flex:1"><b style="color:var(--ink)">'+esc(d.n)+'</b> drives the '+esc(l)+' · '+d.yrs+' years</span></div>':''}).join('');
+  return h}
+
+// ---------- render
+function banner(){let m='';if(S.local)m='Demo version: everything you do is saved on this phone only.';
+  else if(S.state==='slow')m='Can’t reach the shared data yet. What you see may be out of date.';else if(S.state==='ready'&&!S.me)m='Sign in to claude.ai to save trips and ratings.';
+  else if(S.state==='ready'&&(S.refused||S.canWrite===false))m='You can look around, but saving needs editor access.';$('banner').innerHTML=m?'<div class="banner">'+esc(m)+'</div>':''}
+function results(){const n=S.reports.length,a=n?S.reports.reduce((x,r)=>x+(+r.stars||0),0)/n:0;
+  $('kpis').innerHTML=[[S.routes.length,'trips shared'],[S.joins.length,'joined a group'],[n,'ratings'],[n?a.toFixed(1)+'★':'–','average rating'],[S.thanks.length,'thanks to drivers'],[S.rsvps.length,'event sign-ups'],[S.questions.length,'questions for drivers'],[S.members.length,'joined a club'],[S.events.length,'events posted']].map(([v,l])=>'<div><b>'+v+'</b><span>'+l+'</span></div>').join('');
+  $('csvR').hidden=!(S.dl&&n);$('csvQ').hidden=!(S.dl&&S.questions.length)}
+function render(){
+  const T={plan:'Plan',lines:'Lines',clubs:'My clubs',events:'Events'};$('ttl').textContent=S.view==='parent'?'Follow a trip':S.view==='org'?'Organiser':T[S.tab];
+  const f=document.activeElement&&document.activeElement.id,v=f&&$(f)&&$(f).value,b=$('body'),sc=b.scrollTop,same=render.l===S.view+S.tab+(S.lineSel||S.stSel||S.orgSel||'');render.l=S.view+S.tab+(S.lineSel||S.stSel||S.orgSel||'');
+  b.innerHTML=S.view==='parent'?parentTab():S.view==='org'?orgTab():S.tab==='plan'?planTab():S.tab==='lines'?linesTab():S.tab==='clubs'?clubsTab():eventsTab();
+  if(f&&$(f)&&v!=null&&$(f).tagName!=='SELECT'){$(f).value=v;$(f).focus()}
+  b.scrollTop=same&&!S.toTop?sc:0;S.toTop=false;
+  if(S.view==='teen'&&S.tab==='plan')bindMap();
+  $('tabs').style.display=S.view==='teen'?'':'none';
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab===S.tab));
+  $('vTeen').classList.toggle('on',S.view==='teen');$('vPar').classList.toggle('on',S.view==='parent');$('vOrg').classList.toggle('on',S.view==='org');banner();results()}
+async function loadNames(ids){if(!S.user)return;const need=[...new Set(ids)].filter(x=>x&&!String(x).startsWith('n:')&&!(x in S.names));if(!need.length)return;
+  try{const ps=await S.user.profiles(need);need.forEach(id=>S.names[id]=((ps[id]&&ps[id].name)||'').split(' ')[0]);render()}catch(e){}}
+function replan(){S.opt=0;S.pop=null;const p=plans(S.from,S.to)[0];S.focus=p?routeNodes(p).concat([S.from,S.to]):[S.from,S.to];if(p)done('plan')}
+
+// ---------- events
+$('tabs').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;S.tab=x.dataset.tab;S.toTop=true;render()});
+$('vTeen').onclick=()=>{S.view='teen';render()};$('vPar').onclick=()=>{S.view='parent';render()};$('vOrg').onclick=()=>{S.view='org';S.toTop=true;render()};
+$('body').addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)S.draft[k]=e.target.value});
+let pUnsub=null;
+function follow(c){c=String(c).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);S.pCode=c;S.pTrip=null;if(pUnsub){pUnsub();pUnsub=null}
+  if(c.length===4&&S.db)pUnsub=S.db.doc('trips/'+c).onSnapshot(s=>{S.pTrip=s.exists?s.data():null;if(S.pTrip)done('parent');render()},()=>{});render()}
+$('body').addEventListener('change',e=>{const id=e.target.id,k=e.target.dataset.k;if(k){S.draft[k]=e.target.value;if(k==='pFrom')render();return}if(id==='orgAs'){S.orgAs=e.target.value;S.draft.evPlace=null;render();return}
+  if(id==='fromSel'){S.from=e.target.value;replan();render()}else if(id==='toSel'){S.to=e.target.value;replan();render()}else if(id==='leave'&&e.target.value){S.leave=e.target.value;render()}});
+$('body').addEventListener('keydown',e=>{if(e.target.id==='pc'&&e.key==='Enter')follow(e.target.value)});
+$('body').addEventListener('click',async e=>{const x=e.target.closest('button');if(!x)return;const d=x.dataset;
+  if(d.z){const m=mapBox();if(d.z==='fit')fit(null);else zoomAt(d.z==='in'?1.5:1/1.5,m.clientWidth/2,m.clientHeight/2)}
+  else if(x.id==='swap'){[S.from,S.to]=[S.to,S.from];replan();render()}
+  else if(d.opt){S.opt=+d.opt;const p=plans(S.from,S.to)[S.opt];S.focus=routeNodes(p).concat([S.from,S.to]);render()}
+  else if(d.setFrom){S.from=d.setFrom;replan();render()}else if(d.setTo){S.to=d.setTo;replan();render()}
+  else if(d.openLine){S.tab='lines';S.lineSel=d.openLine;S.stSel=null;S.qs=0;S.tags=[];S.toTop=true;render()}
+  else if(d.openSt){S.tab='lines';S.stSel=d.openSt;S.lineSel=null;S.qs=0;S.tags=[];S.toTop=true;render()}
+  else if(d.back){S.lineSel=S.stSel=null;render()}else if(d.kind){S.kind=d.kind;render()}
+  else if(d.star){S.qs=+d.star;render()}else if(d.qcancel){S.qs=0;S.tags=[];render()}
+  else if(d.tag){S.tags=S.tags.includes(d.tag)?S.tags.filter(t=>t!==d.tag):S.tags.concat(d.tag);render()}
+  else if(x.id==='send'){const key=S.lineSel||S.stSel,rep={stop:key,stars:S.qs,tags:S.tags.slice(),comment:($('cm').value||'').trim().slice(0,280),uid:S.me,at:Date.now()};x.disabled=true;
+    if(await w(()=>S.db.collection('reports').add(rep),'Thanks! Your rating is in.')){S.qs=0;S.tags=[];done('rate');render()}else x.disabled=false}
+  else if(x.id==='thx'){const id=S.lineSel;if(await w(()=>S.db.doc('thanks/'+slug(id)+'__'+S.me).set({uid:S.me,driver:id,at:Date.now()}),drv(id).n+' got your thanks.'))done('rate')}
+  else if(d.reply){const v=($('rp').value||'').trim();if(v)await w(()=>S.db.doc('replies/'+slug(d.reply)).set({stop:d.reply,text:v.slice(0,200),by:'Operator / Junta',at:Date.now()}),'Reply posted.')}
+  else if(d.join){if(await w(()=>S.db.doc('joins/'+d.join+'__'+S.me).set({route:d.join,uid:S.me,at:Date.now()}),'You joined! Tap Start trip when you leave home.'))done('join')}
+  else if(d.leave){await w(()=>S.db.doc('joins/'+d.leave+'__'+S.me).delete(),'You left the group.')}
+  else if(d.del){await w(()=>S.db.doc('routes/'+d.del).delete(),'Trip removed.')}
+  else if(d.share){if(d.share==='open'){if(!writable())return toast(why());S.shareForm=true;render()}else if(d.share==='cancel'){S.shareForm=false;render()}
+    else{const data={owner:S.me,from:S.from,to:S.to,time:S.leave,when:$('when').value,at:Date.now()};x.disabled=true;if(await w(()=>S.db.collection('routes').add(data),'Trip shared. People on your route can now join you.')){S.shareForm=false;done('join');render()}else x.disabled=false}}
+  else if(d.start){const g=groups().find(q=>q.id===d.start);const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];
+    const t={code:c,uid:S.me,route:g.id,from:g.from,to:g.to,status:'started',startedAt:Date.now()};
+    if(await w(()=>S.db.doc('trips/'+c).set(t),'Trip started. Give your parent the code.')){S.myTrip=t;try{localStorage.setItem('juntos-trip',c)}catch(_){}S.toTop=true;render()}}
+  else if(d.trip){const t=S.myTrip;if(!t)return;if(d.trip==='stop'){if(await w(()=>S.db.doc('trips/'+t.code).delete(),'Stopped sharing.')){S.myTrip=null;try{localStorage.removeItem('juntos-trip')}catch(_){}render()}return}
+    const pa=d.trip==='met'?{status:'met',metAt:Date.now()}:{status:'arrived',arrivedAt:Date.now()};if(await w(()=>S.db.doc('trips/'+t.code).update(pa),d.trip==='met'?'Your parent can see you met the group.':'Your parent knows you arrived.')){Object.assign(t,pa);render()}}
+  else if(d.rsvp){const k='rsvps/'+d.rsvp+'__'+S.me,mine=S.rsvps.some(r=>r.event===d.rsvp&&r.uid===S.me);if(await w(()=>mine?S.db.doc(k).delete():S.db.doc(k).set({event:d.rsvp,uid:S.me,at:Date.now()}),mine?'You are no longer going.':'See you there!'))if(!mine)done('event')}
+  else if(d.ev){S.evOpen=d.ev;render()}
+  else if(d.ask){const v=($('qIn').value||'').trim();if(!v)return toast('Type your question first.');if(await w(()=>S.db.collection('questions').add({event:d.ask,text:v.slice(0,200),uid:S.me,at:Date.now()}),'Sent. The drivers will see it before the event.')){$('qIn').value='';done('event')}}
+  else if(d.goto){S.to=d.goto;S.tab='plan';replan();S.toTop=true;render()}
+  else if(d.org){S.orgSel=d.org;S.toTop=true;render()}else if(d.orgback){S.orgSel=null;render()}
+  else if(d.orgjoin){const k='members/'+d.orgjoin+'__'+S.me,m=S.members.some(x=>x.org===d.orgjoin&&x.uid===S.me);if(await w(()=>m?S.db.doc(k).delete():S.db.doc(k).set({org:d.orgjoin,uid:S.me,at:Date.now()}),m?'You left this club.':'You joined. You’ll see trips and events from here.'))if(!m)done('club')}
+  else if(d.post){const o=ORG(d.post),from=S.draft.pFrom||S.from,time=S.draft.pTime||'17:30';if(!/^\d{2}:\d{2}$/.test(time))return toast('Pick a time.');if(from===o.place)return toast('Pick where you leave from.');
+    const data={owner:S.me,org:o.id,from,to:o.place,time,when:S.draft.pWhen||'Today',note:(S.draft.pNote||'').trim().slice(0,100),at:Date.now()};x.disabled=true;
+    if(await w(()=>S.db.collection('routes').add(data),'Posted. Members can now join you.')){S.draft.pNote='';done('club');render()}else x.disabled=false}
+  else if(d.postev){const D=S.draft,t=(D.evTitle||'').trim();if(!t)return toast('Add a title.');if(!D.evDate)return toast('Pick a date.');
+    const data={org:d.postev,owner:S.me,title:t.slice(0,80),kind:D.evKind||'Talk with drivers or operators',date:D.evDate,start:D.evStart||'16:30',end:D.evEnd||'',place:D.evPlace||ORG(d.postev).place,text:(D.evText||'').trim().slice(0,500),at:Date.now()};x.disabled=true;
+    if(await w(()=>S.db.collection('events').add(data),'Event posted. Members see it in Events.')){['evTitle','evDate','evText'].forEach(k=>delete S.draft[k]);done('org');render()}else x.disabled=false}
+  else if(d.delev){await w(()=>S.db.doc('events/'+d.delev).delete(),'Event removed.')}
+  else if(d.evopen){S.view='teen';S.tab='events';S.evOpen=d.evopen;S.toTop=true;render()}
+  else if(x.id==='pgo')follow($('pc').value)});
+const csv=rows=>rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+async function save(name,rows){try{await S.dl.save({filename:name,data:csv(rows)})}catch(e){if(e&&e.code!=='declined')toast('Download not available here.')}}
+$('csvR').onclick=()=>save('juntos-ratings.csv',[['date','line_or_stop','stars','tags','comment']].concat(S.reports.slice().sort((a,b)=>a.at-b.at).map(r=>[new Date(r.at).toISOString(),r.stop,r.stars,(r.tags||[]).join('; '),r.comment||''])));
+$('csvQ').onclick=()=>save('juntos-event-questions.csv',[['date','event','question']].concat(S.questions.slice().sort((a,b)=>a.at-b.at).map(q=>[new Date(q.at).toISOString(),q.event,q.text])));
+(function tick(){const n=new Date();$('clock').textContent=n.getHours()+':'+String(n.getMinutes()).padStart(2,'0');setTimeout(tick,30000)})();
+
+// ---------- intro
+const ICON={p:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+ b:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.6-3.4 3-5 6-5s5.4 1.6 6 5M14.5 14.4c2.8-.5 5.6.9 6.3 4.6"/></svg>',
+ r:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>',
+ e:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'};
+const SL=[['p','Plan your trip','Pick where you are going. Juntos finds the fastest metro, bus or tram route on the map.'],
+ ['b','Travel together','See who goes the same way at the same time, and join them. Your parent follows the trip with a code.'],
+ ['r','Rate and meet your driver','Tell the operator what was good or bad on each line, and see who is driving it.'],
+ ['e','Meet face to face','Events where students, drivers and the Junta talk about what needs to change.']];
+let si=0;function intro(i){si=i;const [ic,t,p]=SL[i],last=i===SL.length-1,el=$('intro');
+  el.innerHTML='<div class="pic"><div class="ic">'+ICON[ic]+'</div><h4>'+t+'</h4><p>'+p+'</p></div><div><div class="dots">'+SL.map((_,j)=>'<i class="'+(j===i?'on':'')+'"></i>').join('')+'</div><div class="row"><button class="btn ghost" data-in="skip">Skip</button><span class="sp"></span><button class="btn" data-in="'+(last?'skip':'next')+'">'+(last?'Let’s go':'Next')+'</button></div></div>';el.hidden=false}
+$('intro').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;if(x.dataset.in==='next')intro(si+1);else{$('intro').hidden=true;try{localStorage.setItem('juntos-intro2','1')}catch(_){}}});
+$('help').onclick=()=>intro(0);
+{let seen=null;try{seen=localStorage.getItem('juntos-intro2')}catch(_){}if(!seen)intro(0)}
+
+// ---------- device-only fallback with the same calls as the shared database
+function localDb(){let st={};try{st=JSON.parse(localStorage.getItem('juntos-local2')||'{}')}catch(_){}
+  const subs=new Set(),sv=()=>{try{localStorage.setItem('juntos-local2',JSON.stringify(st))}catch(_){}subs.forEach(f=>f())};
+  const kids=p=>Object.keys(st).filter(k=>k.startsWith(p+'/')&&k.split('/').length===p.split('/').length+1);
+  const snap=(id,p)=>({id,exists:p in st,data:()=>st[p],metadata:{fromCache:false}});let n=0;const nid=()=>Date.now().toString(36)+(++n);
+  const doc=p=>({id:p.split('/').pop(),get:async()=>snap(p.split('/').pop(),p),set:async d=>{st[p]=JSON.parse(JSON.stringify(d));sv()},update:async d=>{if(!(p in st))throw{code:'invalid_argument'};Object.assign(st[p],d);sv()},delete:async()=>{delete st[p];sv()},
+    onSnapshot:f=>{const g=()=>f(snap(p.split('/').pop(),p));subs.add(g);setTimeout(g,0);return()=>subs.delete(g)}});
+  return{doc,collection:p=>({doc:id=>doc(p+'/'+(id||nid())),add:async d=>{const r=doc(p+'/'+nid());await r.set(d);return r},
+    onSnapshot:f=>{const g=()=>{const docs=kids(p).map(k=>snap(k.split('/').pop(),k));f({docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false}})};subs.add(g);setTimeout(g,0);return()=>subs.delete(g)}})}}
+
+// ---------- data
+replan();render();
+(async()=>{const cl=window.claude;let [db,user,dl]=cl&&cl.use?await Promise.all([cl.use('db'),cl.use('user'),cl.use('downloads')]):[null,null,null];
+  S.dl=dl;S.user=user;if(!db){db=localDb();S.local=true;S.me='local-me';S.user=null}S.db=db;
+  if(user&&!S.local){try{S.me=await user.id()}catch(_){}try{S.canWrite=await user.can('data.write')}catch(_){}try{S.isEditor=await user.canEdit()}catch(_){}}
+  if(S.local)S.state='ready';render();
+  const tm=setTimeout(()=>{if(S.state==='loading'){S.state='slow';render()}},10000),ok=()=>{clearTimeout(tm);S.state='ready'},err=()=>{clearTimeout(tm);render()};
+  const list=s=>s.docs.map(x=>Object.assign({id:x.id},x.data()));
+  db.collection('routes').onSnapshot(s=>{S.routes=list(s).filter(r=>r.owner&&r.from&&r.to);ok();loadNames(S.routes.map(r=>r.owner));render()},err);
+  db.collection('joins').onSnapshot(s=>{S.joins=list(s).filter(j=>j.route&&j.uid);loadNames(S.joins.map(j=>j.uid));render()},err);
+  db.collection('reports').onSnapshot(s=>{S.reports=list(s).filter(r=>r.stop&&r.stars);render()},err);
+  db.collection('replies').onSnapshot(s=>{S.replies={};s.docs.forEach(x=>S.replies[x.id]=x.data());render()},err);
+  db.collection('thanks').onSnapshot(s=>{S.thanks=list(s);render()},err);
+  db.collection('rsvps').onSnapshot(s=>{S.rsvps=list(s).filter(r=>r.event&&r.uid);render()},err);
+  db.collection('questions').onSnapshot(s=>{S.questions=list(s).filter(q=>q.event&&q.text);render()},err);
+  db.collection('members').onSnapshot(s=>{S.members=list(s).filter(m=>m.org&&m.uid);render()},err);
+  db.collection('events').onSnapshot(s=>{S.events=list(s).filter(x=>x.org&&x.title);render()},err);
+  let c=null;try{c=localStorage.getItem('juntos-trip')}catch(_){}
+  if(c&&S.me){try{const s=await db.doc('trips/'+c).get(),t=s.exists&&s.data();if(t&&t.uid===S.me&&t.status!=='arrived'&&t.from){S.myTrip=t;render()}}catch(_){}}
+})();
+}
+</script>
+</body></html>
